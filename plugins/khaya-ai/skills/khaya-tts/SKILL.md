@@ -1,72 +1,76 @@
 ---
 name: khaya-tts
-description: Convert text into natural-sounding speech audio in 32 African languages and dialects (Asante Twi, Akuapem Twi, Fante, Ewe, Ga, Dagbani, Hausa, Igbo, Swahili, Yoruba, Wolof, Krio, Pidgin, and more) using the Khaya AI Text-to-Speech v2 API. Use this skill whenever the user wants text read aloud, spoken audio, voiceovers, audio versions of text, or TTS in a Ghanaian or African language, mentions Khaya AI or GhanaNLP speech synthesis, or asks to generate WAV/MP3/OGG speech from text. Requires a Khaya AI API key in the KHAYA_API_KEY environment variable.
+description: Convert text into natural-sounding, tone-aware speech audio in 35 African languages and dialects (Asante Twi, Akuapem Twi, Fante, Ewe, Ga, Dagbani, Hausa, Igbo, Swahili, Yoruba, Wolof, Krio, Pidgin, Lingala, Kinyarwanda, and more) using the Khaya AI Text-to-Speech API and its volta-tts model. Use this skill whenever the user wants text read aloud, spoken audio, voiceovers, audio versions of text, or TTS in a Ghanaian or African language, mentions Khaya AI or GhanaNLP speech synthesis, or asks to generate WAV/MP3/OGG speech from text. Requires a Khaya AI API key in the KHAYA_API_KEY environment variable.
 ---
 
-# Khaya AI Text-to-Speech (TTS v2)
+# Khaya AI Text-to-Speech
 
-Synthesizes text into audio across 32 languages and dialects, with three voices. Base URL: `https://translation-api.ghananlp.org/tts/v2`
+Synthesizes text into audio with the `volta-tts` model (more natural, tone-aware) across 35 languages and dialects. Base URL: `https://api.khaya.ai` (override with `KHAYA_BASE_URL`).
 
 ## Requirements
 
-The only credential needed is a Khaya AI API key (an Azure APIM subscription key), read from the `KHAYA_API_KEY` environment variable. If it is not set, ask the user for their key and export it for the session (or pass `--api-key`). Users can get a key by subscribing at https://translation.ghananlp.org
+The only credential needed is a Khaya AI API key, read from the `KHAYA_API_KEY` environment variable. If it is not set, ask the user for their key and export it for the session (or pass `--api-key`). Users sign up at https://app.khaya.ai (free Developer plan; one credit wallet across all Khaya APIs) and create a key at https://app.khaya.ai/api-keys
 
-Scripts use only the Python standard library - no packages to install.
+Scripts use only the Python standard library - no packages to install. (Python developers can also use the official SDK: `pip install -U khaya`.)
 
 ## Workflow
 
 ```bash
-# Synthesize Twi speech to WAV (default voice for the language)
+# Twi speech to WAV (volta-tts, default voice)
 python scripts/synthesize.py "Wo ho te sen?" --language twi --output greeting.wav
 
-# Choose a voice and MP3 output
-python scripts/synthesize.py "Mia woezor" --language ewe --speaker female --format mp3 -o welcome.mp3
+# Choose a voice; format follows the output extension (or --format wav|mp3|ogg)
+python scripts/synthesize.py "Wo ho te sen?" --language twi --speaker female_high -o greeting.mp3
 
 # Read the text from a file
 python scripts/synthesize.py --text-file story.txt --language dag -o story.wav
 
-# Discover languages and voices
+# Older standard model (no model field sent)
+python scripts/synthesize.py "Mia woezor" --language ewe --model standard -o welcome.wav
+
+# Discover languages and voices (works without a key); models need a key
 python scripts/list_voices.py
+python scripts/list_voices.py --language twi
+python scripts/list_voices.py --models
 ```
 
-Voices (`--speaker`): `male_low`, `male_high`, `female`. The same three voices work for every language; omit to use the language's default. Output formats: `wav` (default), `mp3`, `ogg`.
+## Voices
+
+Voices depend on model and language; an unknown voice returns `INVALID_SPEAKER`. Check with `list_voices.py --language <code>` (or `synthesize.py --language <code> --list-speakers`). On volta-tts every language has `female`, `male_low`, `male_high`; Twi (`twi`) adds `female_high`. Omit `--speaker` for the language's default voice.
 
 ## Language codes
 
-Codes are ISO 639-3. Old two-letter codes (`tw`, `ee`, ...) are rejected with a 400 naming the replacement. Note that some dialects have their own codes and voice models - they are not aliases: Asante Twi `twi` vs Akuapem Twi `atw`; Konkomba Likpakpaanl `xon` vs Likoonli `lxn`.
+ISO 639-3. Some dialects have their own codes and voices - they are not aliases: Asante Twi `twi` vs Akuapem Twi `atw`; Konkomba Likpakpaanl `xon` vs Likoonli `lxn`.
 
 | Language | Code | Language | Code | Language | Code | Language | Code |
 |---|---|---|---|---|---|---|---|
-| Akuapem Twi | atw | Fante | fat | Kikuyu | kik | Nzema | nzi |
-| Asante Twi | twi | French | fra | Konkomba (Likpakpaanl) | xon | Pidgin | pcm |
-| Dagaare | dga | Ga | gaa | Konkomba (Likoonli) | lxn | Shona | sna |
-| Dagbani | dag | Gonja | gjn | Krio | kri | Swahili | swa |
-| Dangme | ada | Gurene | gur | Kusaal | kus | Temne | tem |
-| English | eng | Hausa | hau | Luo | luo | Wali | wlx |
-| Ewe | ewe | Igbo | ibo | Mampruli | maw | Wolof | wol |
-| | | Kasem | xsm | Mende | men | Yoruba | yor |
-| | | | | Meru/Kimeru | mer | | |
+| Akuapem Twi | atw | Fante | fat | Kinyarwanda* | kin | Mende | men |
+| Asante Twi | twi | French | fra | Konkomba (Likpakpaanl) | xon | Meru/Kimeru | mer |
+| Buli* | bwu | Ga | gaa | Konkomba (Likoonli) | lxn | Nzema | nzi |
+| Dagaare | dga | Gonja | gjn | Krio | kri | Pidgin | pcm |
+| Dagbani | dag | Gurene | gur | Kusaal | kus | Shona | sna |
+| Dangme | ada | Hausa | hau | Lingala* | lin | Swahili | swa |
+| English | eng | Igbo | ibo | Luo | luo | Temne | tem |
+| Ewe | ewe | Kasem | xsm | Mampruli | maw | Wali | wlx |
+| | | Kikuyu | kik | | | Wolof | wol |
+| | | | | | | Yoruba | yor |
 
-Fetch the live list with `python scripts/list_voices.py` (or `GET /languages`) if in doubt.
+\* volta-tts only. Live list: `python scripts/list_voices.py`.
 
 ## API reference (for direct calls without the scripts)
 
-Auth: header `Ocp-Apim-Subscription-Key: $KHAYA_API_KEY` (or query param `subscription-key`).
+Auth: header `Authorization: Bearer $KHAYA_API_KEY`. Docs: https://docs.khaya.ai
 
 | Operation | Request |
 |---|---|
-| List languages | `GET /languages` returns `{"languages": {"Asante Twi": "twi", ...}}` (display name to code) |
-| List speakers | `GET /speakers` returns `{"speakers": {"Multilingual": ["male_low", "male_high", "female"]}}` |
-| Synthesize | `POST /synthesize` with JSON body below; response body is the audio bytes, `Content-Type: audio/wav|mp3|ogg` |
+| Synthesize | `POST /tts/v1/synthesize` with JSON below; response body is the audio bytes (`Content-Type: audio/wav|mp3|ogg`) |
+| Languages | `GET /tts/v1/languages?model=volta-tts` returns `{"languages": {"Asante Twi": "twi", ...}}` (name to code) |
+| Voices | `GET /tts/v1/speakers?language=twi&model=volta-tts` returns `{"speakers": ["female", "female_high", ...]}` |
+| Models | `GET /tts/v1/models` returns `{"models": [...], "default": ...}` |
 
 ```json
-{
-  "text": "Wo ho te sen?",      // required
-  "language": "twi",            // required, ISO 639-3
-  "speaker_id": "male_low",     // optional; default voice per language
-  "stream": false,              // optional; true streams wav/mp3 as generated
-  "format": "wav"               // optional: wav (default), mp3, ogg
-}
+{"text": "Wo ho te sen?", "language": "twi", "speaker_id": "female_high",
+ "format": "mp3", "model": "volta-tts", "stream": false}
 ```
 
-Errors come back as `{"error": {"code", "message", "details": [{"code", "target", "message"}]}}` - 400 `VALIDATION_FAILED` (detail codes: `EMPTY_TEXT`, `MISSING_LANGUAGE`, `UNSUPPORTED_LANGUAGE`, `INVALID_SPEAKER`, `INVALID_REQUEST`), 500 `SYSTEM_ERROR`. The scripts print these legibly; relay the message (it often names the fix) to the user.
+Errors: `{"error": {"code", "message", "details"}}` or `{"detail": {"error", "message", ...}}`. 401 `INVALID_API_KEY` (create a key at app.khaya.ai/api-keys), 402 out of credits (top up, don't retry), 403 `SUBSCRIPTION_PAYMENT_REQUIRED` (billing link), 400/422 `VALIDATION_FAILED` (`EMPTY_TEXT`, `UNSUPPORTED_LANGUAGE`, `INVALID_SPEAKER`), 429 rate limit. The scripts retry 429/5xx with backoff, print errors legibly with the request ID; relay the message to the user.
