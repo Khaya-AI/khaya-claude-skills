@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "khaya-ai",
-  "version": "1.0.0",
-  "description": "Official Khaya AI skills for Claude: speech recognition (ASR), text-to-speech (TTS), and machine translation for African languages.",
+  "version": "2.0.0",
+  "description": "Official Khaya AI skills for Claude: speech recognition (ASR), text-to-speech (TTS), and machine translation for African languages, on the Khaya AI API (api.khaya.ai).",
   "owner": {
     "name": "Khaya AI",
     "email": "subscriptions@khaya.ai"
@@ -11,10 +11,10 @@
     {
       "name": "khaya-ai",
       "source": "./plugins/khaya-ai",
-      "description": "Transcribe, synthesize, and translate African languages (Twi, Ewe, Ga, Dagbani, Hausa, Swahili, Yoruba, and more) via the Khaya AI APIs. Requires a Khaya AI API key.",
-      "version": "1.0.0",
+      "description": "Transcribe (38+ languages, birim-asr), synthesize (35 languages and dialects, volta-tts) and translate (40+ languages any-to-any, including African-to-African, pra-mt) Twi, Ewe, Ga, Dagbani, Hausa, Swahili, Yoruba and more via the Khaya AI API. Requires a Khaya AI API key.",
+      "version": "2.0.0",
       "author": { "name": "Khaya AI", "email": "subscriptions@khaya.ai" },
-      "keywords": ["khaya", "ghananlp", "translation", "asr", "tts", "african-languages", "twi", "ewe", "ga"]
+      "keywords": ["khaya", "ghananlp", "translation", "asr", "tts", "african-languages", "twi", "ewe", "ga", "pra-mt", "volta-tts", "birim-asr"]
     }
   ]
 }
