@@ -1,51 +1,69 @@
 ---
 name: khaya-translate
-description: Translate text between English and African languages (Twi, Ewe, Ga, Fante, Dagbani, Yoruba, Kikuyu, Gurene, Luo, Kimeru, Kusaal, and more) using the Khaya AI Translation v2 API. Use this skill whenever the user wants to translate to or from a Ghanaian or African language, localize content into African languages, mentions Khaya AI or GhanaNLP translation, or asks what a phrase means in Twi, Ewe, Ga, or another supported language. Requires a Khaya AI API key in the KHAYA_API_KEY environment variable.
+description: Translate text between 40+ languages - Ghanaian and African languages (Twi, Ewe, Ga, Fante, Dagbani, Gurene, Hausa, Yoruba, Swahili, Kikuyu, Lingala, Wolof, and more) plus English, French, Spanish, Portuguese, German, Arabic, Russian and Chinese - including African-to-African directly (e.g. Twi to Ewe), using the Khaya AI Translation API and its pra-mt model. Use this skill whenever the user wants to translate to, from or between Ghanaian or African languages, localize content into African languages, keep brand names or fixed terms in a translation, mentions Khaya AI or GhanaNLP translation, or asks what a phrase means in Twi, Ewe, Ga, or another supported language. Requires a Khaya AI API key in the KHAYA_API_KEY environment variable.
 ---
 
-# Khaya AI Machine Translation (v2)
+# Khaya AI Machine Translation
 
-Translates text between Ghanaian and African languages. Base URL: `https://translation-api.ghananlp.org/v2`
+Translates text between ~42 languages with the `pra-mt` model: any listed language to any other, including African-to-African directly (`twi` to `ewe`, `dag` to `hau`). Base URL: `https://api.khaya.ai` (override with `KHAYA_BASE_URL`).
 
 ## Requirements
 
-The only credential needed is a Khaya AI API key (an Azure APIM subscription key), read from the `KHAYA_API_KEY` environment variable. If it is not set, ask the user for their key and export it for the session (or pass `--api-key`). Users can get a key by subscribing at https://translation.ghananlp.org
+The only credential needed is a Khaya AI API key, read from the `KHAYA_API_KEY` environment variable. If it is not set, ask the user for their key and export it for the session (or pass `--api-key`). Users sign up at https://app.khaya.ai (free Developer plan; one credit wallet across all Khaya APIs) and create a key at https://app.khaya.ai/api-keys
 
-Scripts use only the Python standard library - no packages to install.
+Scripts use only the Python standard library - no packages to install. (Python developers can also use the official SDK: `pip install -U khaya`.)
 
 ## Workflow
 
 ```bash
-# English to Twi
+# English to Twi (model pra-mt by default)
 python scripts/translate.py "Hello, how are you?" --from eng --to twi
 
-# Twi to English, reading from and writing to files
+# African-to-African, no pivot through English
+python scripts/translate.py "Mema wo akye" --from twi --to ewe
+
+# Files in and out
 python scripts/translate.py --input letter.txt --from twi --to eng --output letter_en.txt
 
-# Equivalent explicit pair form
-python scripts/translate.py "Good morning" --lang eng-gaa
+# Explicit pair form; older English-pair models (no model field sent)
+python scripts/translate.py "Good morning" --lang eng-gaa --model standard
 
-# List supported languages
+# List languages (works without a key) and models (needs a key)
 python scripts/list_languages.py
+python scripts/list_languages.py --models
 ```
 
-The API accepts at most 1000 characters per request. The script handles longer text automatically by splitting on sentence boundaries, translating each chunk, and joining the results - no action needed, but for very long documents expect one API call per ~1000 characters.
+The API accepts up to 50,000 characters per request. The script splits longer text on paragraph and sentence boundaries (`--chunk-size`, default 5000), translates each chunk and rejoins them with the original line breaks. `--json` prints the result with any API `warnings` (also shown on stderr).
+
+## Custom terms (pra-mt only)
+
+Per request, nothing stored, best effort:
+
+| Flag | Sends | Behaviour |
+|---|---|---|
+| `--phrase "Good morning.=Maakye."` | `phrases` | Used when the whole input equals the source exactly. Reliable. |
+| `--glossary pineapple=aborɔbɛ` | `glossary` | Fixed translation inside sentences. Often ignored. |
+| `--keep "MTN MoMo"` | `keep` | Leave untranslated (names, brands). Often ignored. |
+| `--terms-file terms.json` | all three | `{"phrases": {...}, "glossary": {...}, "keep": [...]}` |
+
+All flags repeat. The script warns on stderr when a `keep` term or glossary target is missing from the output. Always check that required terms appear, and tell the user when they do not.
 
 ## Language codes
 
-`lang` is a hyphenated source-target pair of ISO 639-3 codes, e.g. `eng-twi`, `twi-eng`, `eng-yor`. Old two-letter codes (`en`, `tw`, `ee`, `yo`, `ki`) are rejected with a 400 naming the replacement.
+ISO 639-3 three-letter codes. Two-letter legacy codes (`en`, `tw`) are still accepted with a warning; prefer three letters.
 
-Snapshot of supported codes (fetch the live list with `scripts/list_languages.py` or `GET /languages`): `eng` English, `twi` Twi, `ewe` Ewe, `gaa` Ga, `fat` Fante, `yor` Yoruba, `dag` Dagbani, `kik` Kikuyu, `gur` Gurene, `luo` Luo, `mer` Kimeru, `kus` Kusaal.
+pra-mt snapshot (live list: `scripts/list_languages.py`): `ada` Dangme, `arb` Arabic, `atw` Akuapem Twi, `bwu` Buli, `cmn` Chinese, `dag` Dagbani, `deu` German, `dga` Dagaare, `eng` English, `ewe` Ewe, `fat` Fante, `fra` French, `gaa` Ga, `gjn` Gonja, `gpe` Ghanaian Pidgin, `gur` Gurune, `hau` Hausa, `ibo` Igbo, `kik` Kikuyu, `kin` Kinyarwanda, `kri` Krio, `kus` Kusaal, `lin` Lingala, `luo` Luo, `lxn` Konkomba (Likoonli), `maw` Mampruli, `men` Mende, `mer` Kimeru, `nzi` Nzema, `pcm` Nigerian Pidgin, `por` Portuguese, `rus` Russian, `sna` Shona, `spa` Spanish, `swa` Swahili, `tem` Temne, `twi` Twi, `wlx` Wali, `wol` Wolof, `xon` Konkomba (Likpakpaanl), `xsm` Kasem, `yor` Yoruba.
+
+Without a model (`--model standard`) only English pairs work, for 12 languages: `eng twi ewe gaa fat yor dag kik gur luo mer kus`.
 
 ## API reference (for direct calls without the scripts)
 
-Auth: header `Ocp-Apim-Subscription-Key: $KHAYA_API_KEY` (or query param `subscription-key`).
+Auth: header `Authorization: Bearer $KHAYA_API_KEY`. Docs: https://docs.khaya.ai
 
 | Operation | Request |
 |---|---|
-| List languages | `GET /languages` returns `{"languages": {"eng": "English", "twi": "Twi", ...}}` (code to display name) |
-| Translate | `POST /translate` with JSON body `{"in": "<text, max 1000 chars>", "lang": "eng-twi"}` |
+| Translate | `POST /translate/v1/translate` with JSON `{"text", "source_language", "target_language", "model": "pra-mt", "custom_terms": {...}}` returns `{"text", "source_language", "target_language", "warnings": [...]}` |
+| Languages | `GET /translate/v1/languages?model=pra-mt` returns `{"languages": {"eng": "English", ...}}` |
+| Models | `GET /translate/v1/models` returns `{"models": [...], "default": ...}` |
 
-The 200 response body is the translated text as a JSON string (e.g. `"Wo ho te sen?"`).
-
-Errors come back as `{"error": {"code", "message", "details": [{"code", "target", "message"}]}}` - 400 `VALIDATION_FAILED` (detail codes: `UNSUPPORTED_LANGUAGE_CODE`, `UNSUPPORTED_LANGUAGE_PAIR`, `MISSING_TEXT`, `MISSING_LANGUAGE_PAIR`), 500 `SYSTEM_ERROR`. The scripts print these legibly; relay the message (it often names the fix, e.g. "Use 'eng' instead of 'en'") to the user.
+Errors: `{"error": {"code", "message", "details"}}` or `{"detail": {"error", "message", ...}}`. 401 `INVALID_API_KEY` (create a key at app.khaya.ai/api-keys), 402 out of credits (top up, don't retry), 403 `SUBSCRIPTION_PAYMENT_REQUIRED` (billing link), 422 `VALIDATION_FAILED` (e.g. `TEXT_TOO_LONG`, `UNSUPPORTED_LANGUAGE_PAIR`), 429 rate limit. The scripts retry 429/5xx with backoff, print errors legibly with the request ID; relay the message to the user.
