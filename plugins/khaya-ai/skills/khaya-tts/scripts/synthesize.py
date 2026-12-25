@@ -1,63 +1,66 @@
 #!/usr/bin/env python3
-"""Synthesize speech with the Khaya AI TTS v2 API.
+"""Synthesize speech with the Khaya AI Text-to-Speech API (POST /tts/v1/synthesize).
 
 Examples:
     python synthesize.py "Wo ho te sen?" --language twi -o greeting.wav
+    python synthesize.py "Wo ho te sen?" --language twi --speaker female_high -o hi.mp3
     python synthesize.py --text-file story.txt --language ewe --speaker female --format mp3 -o story.mp3
+    python synthesize.py --language twi --list-speakers
 
-Auth: set KHAYA_API_KEY (or pass --api-key). Get a key at https://translation.ghananlp.org
+The default model is volta-tts. Use --model standard to send no model field.
+
+Auth: set KHAYA_API_KEY (or pass --api-key). Create a key at https://app.khaya.ai/api-keys
 """
 import argparse
-import json
 import os
 import sys
-import urllib.error
-import urllib.request
 
-BASE_URL = os.environ.get("KHAYA_TTS_BASE_URL", "https://translation-api.ghananlp.org/tts/v2")
+sys.dont_write_bytecode = True  # keep the skill folder clean
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _khaya  # noqa: E402
 
-
-def get_api_key(cli_key):
-    key = cli_key or os.environ.get("KHAYA_API_KEY")
-    if not key:
-        sys.exit(
-            "Error: no API key found. Set the KHAYA_API_KEY environment variable "
-            "or pass --api-key. Subscribe at https://translation.ghananlp.org to get one."
-        )
-    return key
+DEFAULT_MODEL = "volta-tts"
+FORMATS = ("wav", "mp3", "ogg")
 
 
-def format_api_error(status, body):
-    try:
-        err = json.loads(body)["error"]
-        lines = ["API error {} - {}: {}".format(status, err.get("code"), err.get("message"))]
-        for d in err.get("details", []) or []:
-            target = " [{}]".format(d.get("target")) if d.get("target") else ""
-            lines.append("  - {}{}: {}".format(d.get("code"), target, d.get("message")))
-        return "\n".join(lines)
-    except (ValueError, KeyError, TypeError):
-        if status in (401, 403):
-            return ("API error {}: authentication failed. Check that KHAYA_API_KEY is a valid, "
-                    "active Khaya AI subscription key.".format(status))
-        return "API error {}: {}".format(status, body[:500])
+def fetch_speakers(language, model, key):
+    params = {"language": language}
+    if model:
+        params["model"] = model
+    data, _ = _khaya.call_or_exit(_khaya.request_json, "GET", "/tts/v1/speakers", key=key, params=params)
+    speakers = data.get("speakers", []) if isinstance(data, dict) else data
+    if isinstance(speakers, dict):  # older shape: {"Multilingual": [...]}
+        speakers = [s for group in speakers.values() for s in group]
+    return speakers
 
 
 def main():
-    p = argparse.ArgumentParser(description="Synthesize speech via Khaya AI TTS v2.")
+    p = argparse.ArgumentParser(description="Synthesize speech via the Khaya AI TTS API.")
     p.add_argument("text", nargs="?", help="Text to synthesize (or use --text-file)")
     p.add_argument("--text-file", help="Read the text to synthesize from this file")
     p.add_argument("--language", "-l", required=True,
                    help="ISO 639-3 code (e.g. twi, atw, ewe, gaa). Run list_voices.py for the full list.")
-    p.add_argument("--speaker", "-s", choices=["male_low", "male_high", "female"],
-                   help="Voice to use; omit for the language's default voice")
-    p.add_argument("--format", "-f", choices=["wav", "mp3", "ogg"], default="wav",
-                   help="Audio output format (default wav)")
+    p.add_argument("--speaker", "-s",
+                   help="Voice, e.g. female, male_low, male_high (female_high for Twi on volta-tts). "
+                        "Voices depend on model and language; omit for the default voice")
+    p.add_argument("--model", "-m", default=DEFAULT_MODEL,
+                   help="Model name (default volta-tts). Use 'standard' to send no model field")
+    p.add_argument("--format", "-f", choices=FORMATS,
+                   help="Audio format (default: from --output extension, else wav)")
     p.add_argument("--output", "-o", help="Output file path (default: speech.<format>)")
+    p.add_argument("--list-speakers", action="store_true",
+                   help="Print the voices for --language and --model, then exit")
     p.add_argument("--api-key", help="Khaya AI API key (overrides KHAYA_API_KEY)")
     p.add_argument("--timeout", type=int, default=600, help="Request timeout in seconds (default 600)")
     args = p.parse_args()
 
-    key = get_api_key(args.api_key)
+    model = None if _khaya.is_default_model(args.model) else args.model
+
+    if args.list_speakers:
+        key = _khaya.get_api_key(args.api_key, required=False)
+        for s in fetch_speakers(args.language, model, key):
+            print(s)
+        return
 
     if args.text_file:
         with open(args.text_file, "r", encoding="utf-8") as f:
@@ -69,31 +72,32 @@ def main():
     if not text:
         sys.exit("Error: the input text is empty.")
 
-    payload = {"text": text, "language": args.language, "format": args.format}
+    fmt = args.format
+    if not fmt and args.output:
+        ext = os.path.splitext(args.output)[1].lower().lstrip(".")
+        fmt = ext if ext in FORMATS else None
+    fmt = fmt or "wav"
+
+    key = _khaya.get_api_key(args.api_key)
+    payload = {"text": text, "language": args.language, "format": fmt, "stream": False}
     if args.speaker:
         payload["speaker_id"] = args.speaker
+    if model:
+        payload["model"] = model
 
-    req = urllib.request.Request(
-        BASE_URL + "/synthesize",
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "Ocp-Apim-Subscription-Key": key,
-            "Content-Type": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=args.timeout) as resp:
-            audio = resp.read()
-    except urllib.error.HTTPError as e:
-        sys.exit(format_api_error(e.code, e.read().decode("utf-8", "replace")))
-    except urllib.error.URLError as e:
-        sys.exit("Network error reaching {}: {}".format(BASE_URL, e.reason))
+    audio, headers = _khaya.call_or_exit(_khaya.request, "POST", "/tts/v1/synthesize", key=key,
+                                         json_body=payload, timeout=args.timeout, accept="audio/*")
+    ctype = (headers.get("Content-Type") or "").lower()
+    if "json" in ctype or "text/" in ctype:
+        sys.exit("Unexpected non-audio response ({}): {}".format(ctype, audio[:300].decode("utf-8", "replace")))
+    if not audio:
+        sys.exit("Error: the API returned no audio.")
 
-    out_path = args.output or "speech.{}".format(args.format)
+    out_path = args.output or "speech.{}".format(fmt)
     with open(out_path, "wb") as f:
         f.write(audio)
-    print("Saved {} bytes of {} audio to {}".format(len(audio), args.format, out_path))
+    print("Saved {} bytes of {} audio to {} (model {}, voice {})".format(
+        len(audio), fmt, out_path, model or "standard", args.speaker or "default"))
 
 
 if __name__ == "__main__":
