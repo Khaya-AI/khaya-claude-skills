@@ -44,6 +44,20 @@ def get_api_key(cli_key=None, required=True):
     return key or None
 
 
+def check_output_path(path):
+    """Exit before the API call if the output file cannot be written."""
+    if not path:
+        return
+    folder = os.path.dirname(os.path.abspath(path))
+    if not os.path.isdir(folder):
+        sys.exit("Error: output folder does not exist: {}".format(folder))
+    if os.path.isdir(path):
+        sys.exit("Error: output path is a folder: {}".format(path))
+    target = path if os.path.exists(path) else folder
+    if not os.access(target, os.W_OK):
+        sys.exit("Error: no permission to write to: {}".format(target))
+
+
 def is_default_model(name):
     """True when the user asked for the API's own default (send no model field)."""
     return name is None or name.strip().lower() in ("", "standard", "default", "none", "legacy")

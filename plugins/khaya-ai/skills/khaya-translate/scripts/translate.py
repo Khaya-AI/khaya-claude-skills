@@ -202,6 +202,7 @@ def main():
     if custom_terms and model != "pra-mt":
         sys.exit("Error: custom terms (--keep/--glossary/--phrase/--terms-file) need --model pra-mt.")
 
+    _khaya.check_output_path(args.output)
     key = _khaya.get_api_key(args.api_key)
 
     chunks = chunk_text(text, args.chunk_size)
