@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Script output is now always UTF-8. Before, printing characters such as ɛ and ɔ could crash the scripts on Windows after the request.
+
 ## 2.0.0 - 2026-12-23
 
 Rewritten for the new Khaya AI API and the models released on 2026-12-21.

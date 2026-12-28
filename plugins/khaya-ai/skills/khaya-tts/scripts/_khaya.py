@@ -23,6 +23,11 @@ RETRY_STATUSES = (429, 500, 502, 503, 504)
 MAX_RETRIES = 3
 MAX_RETRY_AFTER = 60  # seconds
 
+# Windows can default to cp1252, which has no ɛ or ɔ.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
 
 class ApiError(Exception):
     """An HTTP error from the Khaya API, already formatted for people."""
