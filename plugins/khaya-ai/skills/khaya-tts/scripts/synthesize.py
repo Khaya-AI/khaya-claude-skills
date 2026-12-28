@@ -78,6 +78,7 @@ def main():
         fmt = ext if ext in FORMATS else None
     fmt = fmt or "wav"
 
+    _khaya.check_output_path(args.output)
     key = _khaya.get_api_key(args.api_key)
     payload = {"text": text, "language": args.language, "format": fmt, "stream": False}
     if args.speaker:

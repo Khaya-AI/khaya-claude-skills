@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The translate, transcribe and synthesize scripts now check that the output path can be written before calling the API. Before, a missing output folder crashed the script after the request, so the result was lost and the request may have used credits because it made a call to the server.
+
 ## 2.0.0 - 2026-12-23
 
 Rewritten for the new Khaya AI API and the models released on 2026-12-21.

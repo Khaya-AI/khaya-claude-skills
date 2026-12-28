@@ -153,6 +153,8 @@ def main():
         print("Note: segment timestamps currently come back as 0.0; use --timestamps word "
               "(or --subtitles) for usable timings.", file=sys.stderr)
 
+    _khaya.check_output_path(args.output)
+    _khaya.check_output_path(args.subtitles)
     key = _khaya.get_api_key(args.api_key)
     params = [("language", args.language)]
     if timestamps:
