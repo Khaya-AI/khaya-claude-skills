@@ -25,8 +25,11 @@ python scripts/synthesize.py "Wo ho te sen?" --language twi --speaker female_hig
 # Read the text from a file
 python scripts/synthesize.py --text-file story.txt --language dag -o story.wav
 
-# Older standard model (no model field sent)
-python scripts/synthesize.py "Mia woezor" --language ewe --model standard -o welcome.wav
+# Older multi model (the API default when no model is sent; no tone marks, fewer languages)
+python scripts/synthesize.py "Mia woezor" --language ewe --model multi -o welcome.wav
+
+# Tone-marked text (á = high, à = low): the voice follows the marks
+python scripts/synthesize.py "Ɛ̀nó né àdwúmá pà." --language twi --tone-marks -o toned.wav
 
 # Discover languages and voices (works without a key); models need a key
 python scripts/list_voices.py
@@ -37,6 +40,15 @@ python scripts/list_voices.py --models
 ## Voices
 
 Voices depend on model and language; an unknown voice returns `INVALID_SPEAKER`. Check with `list_voices.py --language <code>` (or `synthesize.py --language <code> --list-speakers`). On volta-tts every language has `female`, `male_low`, `male_high`; Twi (`twi`) adds `female_high`. Omit `--speaker` for the language's default voice.
+
+## Tone marks
+
+Tonal languages such as Twi can be written with tone marks: acute = high tone (á), grave = low tone (à). By default volta-tts ignores tone marks in the text. Pass `--tone-marks` (API field `"tone_marks": true`, volta-tts only) and the voice follows them, which fixes words whose meaning depends on tone.
+
+- Mark the text you send to the voice; keep unmarked spelling for subtitles if you show them.
+- Leave English words and names unmarked.
+- Output can vary a little between calls; if one line sounds off, regenerate just that line.
+- A native speaker should check the marks. Wrong marks produce wrong tones.
 
 ## Language codes
 
@@ -72,5 +84,7 @@ Auth: header `Authorization: Bearer $KHAYA_API_KEY`. Docs: https://docs.khaya.ai
 {"text": "Wo ho te sen?", "language": "twi", "speaker_id": "female_high",
  "format": "mp3", "model": "volta-tts", "stream": false}
 ```
+
+Add `"tone_marks": true` (volta-tts only) to make the voice read tone marks in `text`; without it they are ignored.
 
 Errors: `{"error": {"code", "message", "details"}}` or `{"detail": {"error", "message", ...}}`. 401 `INVALID_API_KEY` (create a key at app.khaya.ai/api-keys), 402 out of credits (top up, don't retry), 403 `SUBSCRIPTION_PAYMENT_REQUIRED` (billing link), 400/422 `VALIDATION_FAILED` (`EMPTY_TEXT`, `UNSUPPORTED_LANGUAGE`, `INVALID_SPEAKER`), 429 rate limit. The scripts retry 429/5xx with backoff, print errors legibly with the request ID; relay the message to the user.

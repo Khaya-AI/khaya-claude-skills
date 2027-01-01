@@ -5,7 +5,7 @@
 | Skill | Model | What it does |
 |---|---|---|
 | `khaya-asr` | `birim-asr` | Transcribe audio to text in 38+ African languages, with word timestamps, SRT/VTT subtitles and key-term hints |
-| `khaya-tts` | `volta-tts` | Synthesize natural, tone-aware speech (WAV/MP3/OGG) in 35 languages and dialects, with per-language voices |
+| `khaya-tts` | `volta-tts` | Synthesize natural, tone-aware speech (WAV/MP3/OGG) in 35 languages and dialects, with per-language voices and optional tone marks (`--tone-marks`) |
 | `khaya-translate` | `pra-mt` | Translate between 40+ languages, including African-to-African directly (e.g. Twi to Ewe), with custom terms |
 
 The only requirement is a Khaya AI API key — sign up at [app.khaya.ai](https://app.khaya.ai) (free Developer plan; one credit wallet across all APIs), create a key at [app.khaya.ai/api-keys](https://app.khaya.ai/api-keys), then set it as the `KHAYA_API_KEY` environment variable. The bundled scripts use only the Python standard library.

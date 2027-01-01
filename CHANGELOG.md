@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 - 2027-01-01
+
+### Added
+
+- `khaya-tts`: the older default model is named `multi` (as in docs.khaya.ai), not "standard".
+- `khaya-tts`: `synthesize.py --tone-marks` sends `"tone_marks": true`, so volta-tts reads tone marks in the text (á = high, à = low). Without it, tone marks are ignored. New "Tone marks" section in the skill.
+
 ## 2.0.0 - 2026-12-23
 
 Rewritten for the new Khaya AI API and the models released on 2026-12-21.
